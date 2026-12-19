@@ -30,27 +30,30 @@ class WhiskyAdapter(
 
     inner class VH(private val b: ItemWhiskyBinding) : RecyclerView.ViewHolder(b.root) {
         fun bind(whisky: Whisky) {
-            b.tvName.text        = whisky.name
-            b.tvDistillery.text  = whisky.distillery ?: "Unknown distillery"
-            b.tvRegion.text      = whisky.region ?: ""
-
-            // Score and status are collection concepts — hide both for wishlist items
-            if (whisky.wishlist) {
-                b.tvScore.visibility  = android.view.View.GONE
-                b.tvStatus.visibility = android.view.View.GONE
-            } else {
-                b.tvScore.visibility  = android.view.View.VISIBLE
-                b.tvScore.text        = whisky.score.formatScore(currencyCode)
-                b.tvStatus.visibility = android.view.View.VISIBLE
-                b.tvStatus.text = if (whisky.status == "open") {
-                    val level = whisky.remainingPercent
-                    if (level == null) "Open · Unknown" else "Open · $level% left" + if (level <= 15) " · Low" else ""
-                } else whisky.status?.replaceFirstChar { it.uppercase() } ?: ""
-            }
-
+            b.tvName.text = whisky.name
             val backups = whisky.backupCount ?: 0
-            b.tvBackupCount.visibility = if (whisky.wishlist) android.view.View.GONE else android.view.View.VISIBLE
-            b.tvBackupCount.text = if (backups == 1) "1 backup bottle" else "$backups backup bottles"
+            val level = whisky.remainingPercent ?: when (whisky.status) {
+                "stashed" -> 100
+                "finished" -> 0
+                else -> null
+            }
+            val normalColor = androidx.core.content.ContextCompat.getColor(b.root.context, com.whiskywise.app.R.color.on_surface)
+            val nameColor = when {
+                whisky.wishlist -> normalColor
+                backups > 0 -> android.graphics.Color.rgb(76, 175, 80)
+                level != null && level < 15 -> android.graphics.Color.rgb(239, 83, 80)
+                whisky.status == "open" && level != null && level > 50 -> android.graphics.Color.rgb(76, 175, 80)
+                whisky.status == "open" && level != null && level in 15..50 -> android.graphics.Color.rgb(230, 185, 45)
+                else -> normalColor
+            }
+            b.tvName.setTextColor(nameColor)
+            val visibility = if (whisky.wishlist) android.view.View.GONE else android.view.View.VISIBLE
+            b.tvStatus.visibility = visibility
+            b.tvBackupCount.visibility = visibility
+            b.tvScore.visibility = if (!whisky.wishlist && whisky.score != null) android.view.View.VISIBLE else android.view.View.GONE
+            b.tvScore.text = whisky.score.formatScore(currencyCode)
+            b.tvStatus.text = level?.let { "$it% remaining" } ?: "Level unknown"
+            b.tvBackupCount.text = if (backups == 1) "1 backup" else "$backups backups"
             b.ivPhoto.loadWhiskyPhoto(b.root.context, whisky.photoFront, serverUrl, token, updatedAt = whisky.updatedAt)
 
             b.root.setOnClickListener { onClick(whisky) }
