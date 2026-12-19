@@ -104,6 +104,13 @@ class EditWhiskyFragment : Fragment() {
         editingId = arguments?.getInt("whiskyId", -1) ?: -1
         val prefillBarcode = arguments?.getString("prefillBarcode")
 
+        binding.seekRemaining.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+            override fun onProgressChanged(sb: SeekBar, p: Int, fromUser: Boolean) {
+                if (fromUser) binding.etRemaining.setText((p * 5).toString())
+            }
+            override fun onStartTrackingTouch(sb: SeekBar) {}
+            override fun onStopTrackingTouch(sb: SeekBar) {}
+        })
         wireSliders()
         wirePhotoButtons()
 
@@ -138,6 +145,8 @@ class EditWhiskyFragment : Fragment() {
                 binding.etPrice.setText(w.price?.formatForEdit(2, currencyCode))
                 binding.etStore.setText(w.store)
                 binding.etBarcode.setText(w.barcode)
+                binding.etBottleSize.setText(w.bottleSizeMl?.toString())
+                binding.etRemaining.setText(w.remainingPercent?.toString())
                 binding.etNose.setText(w.nose)
                 binding.etPalate.setText(w.palate)
                 binding.etFinish.setText(w.finish)
@@ -216,6 +225,7 @@ class EditWhiskyFragment : Fragment() {
                         name = suggestedName,
                         distillery = arguments?.getString("prefillDistillery"),
                         abv = arguments?.getDouble("prefillAbv")?.takeIf { it > 0 },
+                        quantity = arguments?.getString("prefillQuantity"),
                     )
                 )
             } else {
@@ -250,6 +260,10 @@ class EditWhiskyFragment : Fragment() {
     private val lookupRepository = WhiskyWiseRepository()
 
     private fun applyProduct(product: BarcodeProduct) {
+        if (binding.etBottleSize.text.isNullOrBlank()) {
+            val ml = Regex("^([0-9]+)\\s*mL$", RegexOption.IGNORE_CASE).matchEntire(product.quantity.orEmpty())?.groupValues?.get(1)
+            if (ml != null) binding.etBottleSize.setText(ml)
+        }
         // Catalog entries are suggestions: never overwrite fields the user has typed.
         if (binding.etName.text.isNullOrBlank() && !product.name.isNullOrBlank()) {
             binding.etName.setText(product.name)
@@ -422,7 +436,17 @@ class EditWhiskyFragment : Fragment() {
         if (name.isBlank()) { binding.etName.error = "Required"; return }
 
         val statuses = listOf("stashed", "open", "finished")
+        val size = binding.etBottleSize.text.toString().trim()
+        val level = binding.etRemaining.text.toString().trim()
+        if (size.isNotEmpty() && size.toIntOrNull()?.let { it in 1..100000 } != true) {
+            binding.etBottleSize.error = "Enter a valid size in mL"; return
+        }
+        if (level.isNotEmpty() && level.toIntOrNull()?.let { it in 0..100 } != true) {
+            binding.etRemaining.error = "Enter 0–100"; return
+        }
         val req = WhiskyRequest(
+            bottleSizeMl = size.toIntOrNull(),
+            remainingPercent = level.toIntOrNull(),
             name           = name,
             distillery     = binding.etDistillery.text.toString().trim().ifBlank { null },
             region         = binding.etRegion.text.toString().trim().ifBlank { null },
