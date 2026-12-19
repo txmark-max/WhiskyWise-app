@@ -45,6 +45,8 @@ class WhiskyWiseRepository {
         val current = getWhisky(id).getOrElse { return Result.failure(it) }
         val req = WhiskyRequest(
             name           = current.name,
+            bottleSizeMl = current.bottleSizeMl,
+            remainingPercent = current.remainingPercent,
             distillery     = current.distillery,
             region         = current.region,
             age            = current.age,
@@ -100,6 +102,9 @@ class WhiskyWiseRepository {
 
     suspend fun updateWhisky(id: Int, body: WhiskyRequest): Result<Whisky> =
         safeCall { api.updateWhisky(id, body) }.map { it.data }
+
+    suspend fun updateBottleLevel(id: Int, percent: Int): Result<Whisky> =
+        safeCall { api.updateBottleLevel(id, mapOf("remaining_percent" to percent)) }.map { it.data }
 
     suspend fun deleteWhisky(id: Int): Result<Unit> =
         safeCall { api.deleteWhisky(id) }.map { }
