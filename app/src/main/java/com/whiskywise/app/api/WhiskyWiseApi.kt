@@ -61,6 +61,9 @@ interface WhiskyWiseApi {
     suspend fun createWhisky(@Body body: WhiskyRequest): Response<WhiskyResponse>
 
     @PUT("api/v1/whisky/{id}")
+    suspend fun updateBottleLevel(@Path("id") id: Int, @Body body: Map<String, Int>): Response<WhiskyResponse>
+
+    @PUT("api/v1/whisky/{id}")
     suspend fun updateWhisky(
         @Path("id") id: Int,
         @Body body: WhiskyRequest,
