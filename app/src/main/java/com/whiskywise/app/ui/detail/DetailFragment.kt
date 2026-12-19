@@ -104,11 +104,17 @@ class DetailFragment : Fragment() {
             val volume = if (level != null && w.bottleSizeMl != null) " · ${(w.bottleSizeMl * level + 50) / 100} / ${w.bottleSizeMl} mL" else ""
             binding.tvBottleLevel.text = "Bottle remaining: " + (level?.let { "$it%" } ?: "Unknown") + volume +
                 (if (w.status == "open" && level != null && level <= 15) " · Low bottle" else "")
+            binding.tvBottleLevel.append(" · ${w.backupCount ?: 0} backups")
             binding.tvBottleLevel.visibility = if (w.wishlist) View.GONE else View.VISIBLE
             binding.bottleProgress.visibility = if (w.wishlist || level == null) View.GONE else View.VISIBLE
             binding.bottleProgress.progress = level ?: 0
-            binding.btnAdjustLevel.visibility = if (!w.wishlist && w.status == "open") View.VISIBLE else View.GONE
+            binding.btnAdjustLevel.visibility = if (!w.wishlist && (w.status == "open" || (w.status == "finished" && (w.backupCount ?: 0) > 0))) View.VISIBLE else View.GONE
+            binding.btnAdjustLevel.text = if (w.status == "finished") "Open backup" else "Adjust remaining"
             binding.btnAdjustLevel.setOnClickListener {
+                if (w.status == "finished") {
+                    MaterialAlertDialogBuilder(requireContext()).setTitle("Open backup bottle?").setPositiveButton("Open") { _, _ -> vm.openBackup(id) }.setNegativeButton("Cancel", null).show()
+                    return@setOnClickListener
+                }
                 val seek = android.widget.SeekBar(requireContext()).apply {
                     max = 20
                     progress = ((level ?: 100) + 2) / 5
