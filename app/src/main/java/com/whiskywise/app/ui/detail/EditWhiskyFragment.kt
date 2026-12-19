@@ -15,6 +15,9 @@ import androidx.core.content.FileProvider
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.viewModels
 import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.Lifecycle
+import androidx.core.view.MenuHost
+import androidx.core.view.MenuProvider
 import androidx.navigation.fragment.findNavController
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.snackbar.Snackbar
@@ -38,6 +41,7 @@ class EditWhiskyFragment : Fragment() {
     private val binding get() = _binding!!
     private val vm: EditWhiskyViewModel by viewModels()
 
+    private var finishingSave = false
     private var editingId: Int = -1
     private var pendingSlot: String? = null
     private val uploadQueue = mutableMapOf<String, File>()
@@ -208,12 +212,33 @@ class EditWhiskyFragment : Fragment() {
         }
         vm.savedId.observe(viewLifecycleOwner) { savedId ->
             if (savedId == null) return@observe
+            finishingSave = true
+            binding.btnSave.isEnabled = false
+            (requireActivity() as MenuHost).invalidateMenu()
             vm.clearSavedId()
             vm.processPhotos(savedId, uploadQueue.toMap(), deleteQueue.toSet()) {
                 findNavController().popBackStack()
             }
         }
 
+        val menuHost: MenuHost = requireActivity()
+        menuHost.addMenuProvider(object : MenuProvider {
+            override fun onCreateMenu(menu: Menu, menuInflater: MenuInflater) {
+                menuInflater.inflate(R.menu.menu_edit_save, menu)
+            }
+            override fun onPrepareMenu(menu: Menu) {
+                menu.findItem(R.id.action_save_edit)?.isEnabled = vm.isLoading.value != true && !finishingSave
+            }
+            override fun onMenuItemSelected(menuItem: MenuItem): Boolean {
+                if (menuItem.itemId != R.id.action_save_edit) return false
+                save()
+                return true
+            }
+        }, viewLifecycleOwner, Lifecycle.State.RESUMED)
+        vm.isLoading.observe(viewLifecycleOwner) { loading ->
+            binding.btnSave.isEnabled = !loading && !finishingSave
+            menuHost.invalidateMenu()
+        }
         binding.btnSave.setOnClickListener { save() }
 
         // Pre-fill barcode if we arrived from a "not found" scan prompt
@@ -433,6 +458,7 @@ class EditWhiskyFragment : Fragment() {
     }
 
     private fun save() {
+        if (vm.isLoading.value == true || finishingSave) return
         val name = binding.etName.text.toString().trim()
         if (name.isBlank()) { binding.etName.error = "Required"; return }
 
