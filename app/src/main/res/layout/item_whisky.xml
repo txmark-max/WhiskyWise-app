@@ -78,6 +78,14 @@
                     android:textStyle="bold"
                     android:textColor="@color/amber" />
             </LinearLayout>
+            <TextView
+                android:id="@+id/tvBackupCount"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:textSize="13sp"
+                android:textStyle="bold"
+                android:textColor="@color/on_surface" />
         </LinearLayout>
     </LinearLayout>
 </com.google.android.material.card.MaterialCardView>
