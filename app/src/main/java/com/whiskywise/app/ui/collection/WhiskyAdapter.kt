@@ -42,7 +42,10 @@ class WhiskyAdapter(
                 b.tvScore.visibility  = android.view.View.VISIBLE
                 b.tvScore.text        = whisky.score.formatScore(currencyCode)
                 b.tvStatus.visibility = android.view.View.VISIBLE
-                b.tvStatus.text       = whisky.status?.replaceFirstChar { it.uppercase() } ?: ""
+                b.tvStatus.text = if (whisky.status == "open") {
+                    val level = whisky.remainingPercent
+                    if (level == null) "Open · Unknown" else "Open · $level% left" + if (level <= 15) " · Low" else ""
+                } else whisky.status?.replaceFirstChar { it.uppercase() } ?: ""
             }
 
             b.ivPhoto.loadWhiskyPhoto(b.root.context, whisky.photoFront, serverUrl, token, updatedAt = whisky.updatedAt)
