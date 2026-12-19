@@ -47,6 +47,7 @@ class WhiskyWiseRepository {
             name           = current.name,
             bottleSizeMl = current.bottleSizeMl,
             remainingPercent = current.remainingPercent,
+            backupCount = current.backupCount,
             distillery     = current.distillery,
             region         = current.region,
             age            = current.age,
@@ -102,6 +103,8 @@ class WhiskyWiseRepository {
 
     suspend fun updateWhisky(id: Int, body: WhiskyRequest): Result<Whisky> =
         safeCall { api.updateWhisky(id, body) }.map { it.data }
+
+    suspend fun openBackup(id: Int): Result<Whisky> = safeCall { api.openBackup(id) }.map { it.data }
 
     suspend fun updateBottleLevel(id: Int, percent: Int): Result<Whisky> =
         safeCall { api.updateBottleLevel(id, mapOf("remaining_percent" to percent)) }.map { it.data }
