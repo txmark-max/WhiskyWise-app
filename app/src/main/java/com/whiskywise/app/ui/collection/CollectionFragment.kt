@@ -256,6 +256,7 @@ class CollectionFragment : Fragment() {
                                         "prefillName" to (suggestion?.name ?: ""),
                                         "prefillDistillery" to (suggestion?.distillery ?: ""),
                                         "prefillAbv" to suggestion?.abv,
+                                        "prefillQuantity" to suggestion?.quantity,
                                     ),
                                 )
                             }
