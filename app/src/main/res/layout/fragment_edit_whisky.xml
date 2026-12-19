@@ -127,6 +127,13 @@
                 app:backgroundTint="@color/amber"/>
         </LinearLayout>
 
+        <com.google.android.material.textfield.TextInputLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:hint="Bottle size (mL)">
+            <com.google.android.material.textfield.TextInputEditText android:id="@+id/etBottleSize" android:layout_width="match_parent" android:layout_height="wrap_content" android:inputType="number"/>
+        </com.google.android.material.textfield.TextInputLayout>
+        <com.google.android.material.textfield.TextInputLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:hint="Remaining (%) — blank if unknown">
+            <com.google.android.material.textfield.TextInputEditText android:id="@+id/etRemaining" android:layout_width="match_parent" android:layout_height="wrap_content" android:inputType="number"/>
+        </com.google.android.material.textfield.TextInputLayout>
+        <SeekBar android:id="@+id/seekRemaining" android:layout_width="match_parent" android:layout_height="wrap_content" android:max="20" android:progress="20" android:contentDescription="Bottle remaining in five percent steps"/>
         <!-- Status -->
         <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
             android:text="Status" android:textColor="@color/on_surface_dim" android:textSize="12sp"/>
