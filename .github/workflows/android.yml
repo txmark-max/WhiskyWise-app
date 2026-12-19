@@ -11,6 +11,10 @@ name: Android
 #   KEY_PASSWORD      — the key password
 
 on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
   release:
     types: [ published ]
 
@@ -99,6 +103,9 @@ jobs:
             exit 1
           fi
           echo "✅ versionCode=$VERSION_CODE version=${{ needs.extract-version.outputs.version }}"
+
+      - name: Run unit tests
+        run: ./gradlew testDebugUnitTest --no-daemon
 
       - name: Run lint
         run: ./gradlew lint --no-daemon
