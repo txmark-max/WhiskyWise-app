@@ -100,6 +100,35 @@ class DetailFragment : Fragment() {
             binding.tvAbv.text        = w.abv.formatAbv(currencyCode)
             binding.tvScore.text      = w.score.formatScore(currencyCode)
             binding.tvStatus.text     = w.status?.replaceFirstChar { it.uppercase() } ?: "—"
+            val level = w.remainingPercent
+            val volume = if (level != null && w.bottleSizeMl != null) " · ${(w.bottleSizeMl * level + 50) / 100} / ${w.bottleSizeMl} mL" else ""
+            binding.tvBottleLevel.text = "Bottle remaining: " + (level?.let { "$it%" } ?: "Unknown") + volume +
+                (if (w.status == "open" && level != null && level <= 15) " · Low bottle" else "")
+            binding.tvBottleLevel.visibility = if (w.wishlist) View.GONE else View.VISIBLE
+            binding.bottleProgress.visibility = if (w.wishlist || level == null) View.GONE else View.VISIBLE
+            binding.bottleProgress.progress = level ?: 0
+            binding.btnAdjustLevel.visibility = if (!w.wishlist && w.status == "open") View.VISIBLE else View.GONE
+            binding.btnAdjustLevel.setOnClickListener {
+                val seek = android.widget.SeekBar(requireContext()).apply {
+                    max = 20
+                    progress = ((level ?: 100) + 2) / 5
+                }
+                val label = android.widget.TextView(requireContext()).apply { text = "${seek.progress * 5}%" }
+                val panel = android.widget.LinearLayout(requireContext()).apply {
+                    orientation = android.widget.LinearLayout.VERTICAL
+                    setPadding(32, 16, 32, 16)
+                    addView(label)
+                    addView(seek)
+                }
+                seek.setOnSeekBarChangeListener(object : android.widget.SeekBar.OnSeekBarChangeListener {
+                    override fun onProgressChanged(s: android.widget.SeekBar, p: Int, fromUser: Boolean) { label.text = "${p * 5}%" }
+                    override fun onStartTrackingTouch(s: android.widget.SeekBar) {}
+                    override fun onStopTrackingTouch(s: android.widget.SeekBar) {}
+                })
+                MaterialAlertDialogBuilder(requireContext()).setTitle("Bottle remaining").setView(panel)
+                    .setPositiveButton("Save") { _, _ -> vm.updateLevel(id, seek.progress * 5) }
+                    .setNegativeButton("Cancel", null).show()
+            }
             binding.tvRetiredBadge.visibility = if (w.retired) View.VISIBLE else View.GONE
             binding.tvPrice.text      = w.price.formatPrice(currencySymbol, currencyCode)
             binding.tvStore.text      = w.store ?: "—"

@@ -32,6 +32,17 @@ class DetailViewModel : ViewModel() {
         }
     }
 
+    fun updateLevel(id: Int, percent: Int) {
+        _isLoading.value = true
+        viewModelScope.launch {
+            repo.updateBottleLevel(id, percent).fold(
+                onSuccess = { _whisky.value = it; _error.value = null },
+                onFailure = { _error.value = it.message },
+            )
+            _isLoading.value = false
+        }
+    }
+
     fun delete(id: Int, onDone: (Boolean) -> Unit) {
         viewModelScope.launch {
             onDone(repo.deleteWhisky(id).isSuccess)
