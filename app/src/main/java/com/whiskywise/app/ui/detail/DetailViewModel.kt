@@ -32,6 +32,17 @@ class DetailViewModel : ViewModel() {
         }
     }
 
+    fun openBackup(id: Int) {
+        _isLoading.value = true
+        viewModelScope.launch {
+            repo.openBackup(id).fold(
+                onSuccess = { _whisky.value = it; _error.value = null },
+                onFailure = { _error.value = it.message },
+            )
+            _isLoading.value = false
+        }
+    }
+
     fun updateLevel(id: Int, percent: Int) {
         _isLoading.value = true
         viewModelScope.launch {

@@ -31,8 +31,8 @@ class CollectionViewModel : ViewModel() {
 
     var currentQuery: String?  = null
     var currentStatus: String? = null
-    var currentSort: String    = "score"
-    var currentOrder: String   = "desc"
+    var currentSort: String    = "name"
+    var currentOrder: String   = "asc"
     var currentFlavor: String? = null
     var currentMinScore: Float? = null
     var currentMaxPrice: Float? = null

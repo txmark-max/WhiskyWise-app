@@ -106,7 +106,7 @@ class EditWhiskyFragment : Fragment() {
 
         binding.seekRemaining.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
             override fun onProgressChanged(sb: SeekBar, p: Int, fromUser: Boolean) {
-                if (fromUser) binding.etRemaining.setText((p * 5).toString())
+                if (fromUser) { binding.etRemaining.setText((p * 5).toString()); binding.spinnerStatus.setSelection(if (p == 0) 2 else if (p < 20) 1 else 0) }
             }
             override fun onStartTrackingTouch(sb: SeekBar) {}
             override fun onStopTrackingTouch(sb: SeekBar) {}
@@ -146,6 +146,7 @@ class EditWhiskyFragment : Fragment() {
                 binding.etStore.setText(w.store)
                 binding.etBarcode.setText(w.barcode)
                 binding.etBottleSize.setText(w.bottleSizeMl?.toString())
+                binding.etBackups.setText((w.backupCount ?: 0).toString())
                 binding.etRemaining.setText(w.remainingPercent?.toString())
                 binding.etNose.setText(w.nose)
                 binding.etPalate.setText(w.palate)
@@ -444,7 +445,10 @@ class EditWhiskyFragment : Fragment() {
         if (level.isNotEmpty() && level.toIntOrNull()?.let { it in 0..100 } != true) {
             binding.etRemaining.error = "Enter 0–100"; return
         }
+        val backups = binding.etBackups.text.toString().trim().toIntOrNull()
+        if (backups == null || backups !in 0..100000) { binding.etBackups.error = "Enter a valid backup count"; return }
         val req = WhiskyRequest(
+            backupCount = backups,
             bottleSizeMl = size.toIntOrNull(),
             remainingPercent = level.toIntOrNull(),
             name           = name,

@@ -234,6 +234,22 @@ class CollectionFragment : Fragment() {
                         )
                     } else {
                         val suggestion = result.product.takeIf { result.externalFound }
+                        if (suggestion != null && !suggestion.name.isNullOrBlank()) {
+                            val size = Regex("^([0-9]+)\\s*mL$", RegexOption.IGNORE_CASE).matchEntire(suggestion.quantity.orEmpty())?.groupValues?.get(1)?.toIntOrNull()
+                            repo.createWhisky(com.whiskywise.app.model.WhiskyRequest(
+                                name = suggestion.name, distillery = suggestion.distillery,
+                                abv = suggestion.abv, barcode = barcode, bottleSizeMl = size,
+                                status = "stashed", remainingPercent = 100, backupCount = 0
+                            )).fold(
+                                onSuccess = { saved ->
+                                    findNavController().navigate(R.id.action_collection_to_detail, bundleOf("whiskyId" to saved.id))
+                                },
+                                onFailure = { error ->
+                                    android.widget.Toast.makeText(requireContext(), error.message ?: "Unable to save bottle", android.widget.Toast.LENGTH_LONG).show()
+                                }
+                            )
+                            return@fold
+                        }
                         val description = if (suggestion != null) {
                             buildString {
                                 append(suggestion.name ?: "Unknown product")

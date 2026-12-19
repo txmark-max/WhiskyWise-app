@@ -48,6 +48,7 @@ class WhiskyAdapter(
                 } else whisky.status?.replaceFirstChar { it.uppercase() } ?: ""
             }
 
+            if (!whisky.wishlist && (whisky.backupCount ?: 0) > 0) b.tvStatus.append(" · ${whisky.backupCount} backups")
             b.ivPhoto.loadWhiskyPhoto(b.root.context, whisky.photoFront, serverUrl, token, updatedAt = whisky.updatedAt)
 
             b.root.setOnClickListener { onClick(whisky) }
