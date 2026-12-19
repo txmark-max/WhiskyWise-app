@@ -233,14 +233,30 @@ class CollectionFragment : Fragment() {
                             bundleOf("whiskyId" to result.id),
                         )
                     } else {
-                        // Not found — offer to add
+                        val suggestion = result.product.takeIf { result.externalFound }
+                        val description = if (suggestion != null) {
+                            buildString {
+                                append(suggestion.name ?: "Unknown product")
+                                suggestion.quantity?.let { append(" · ").append(it) }
+                                suggestion.abv?.let { append(" · ").append(it).append("% ABV") }
+                                append("\n\nFound in the spirits catalog or online database. Review details before saving.")
+                            }
+                        } else {
+                            "This barcode wasn't found in your collection or the product databases. Add it manually?"
+                        }
                         com.google.android.material.dialog.MaterialAlertDialogBuilder(requireContext())
-                            .setTitle("Barcode not found")
-                            .setMessage("This barcode isn't in your collection yet.\n\nAdd a new whisky with it pre-filled?")
+                            .setTitle(if (suggestion != null) "Bottle information found" else "Barcode not found")
+                            .setMessage(description)
                             .setPositiveButton("Add whisky") { _, _ ->
                                 findNavController().navigate(
                                     R.id.action_collection_to_edit,
-                                    bundleOf("whiskyId" to -1, "prefillBarcode" to barcode),
+                                    bundleOf(
+                                        "whiskyId" to -1,
+                                        "prefillBarcode" to barcode,
+                                        "prefillName" to (suggestion?.name ?: ""),
+                                        "prefillDistillery" to (suggestion?.distillery ?: ""),
+                                        "prefillAbv" to suggestion?.abv,
+                                    ),
                                 )
                             }
                             .setNegativeButton("Search instead") { _, _ ->

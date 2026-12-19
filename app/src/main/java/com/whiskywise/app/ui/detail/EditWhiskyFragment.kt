@@ -14,11 +14,14 @@ import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.viewModels
+import androidx.lifecycle.lifecycleScope
 import androidx.navigation.fragment.findNavController
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.snackbar.Snackbar
 import com.whiskywise.app.R
 import com.whiskywise.app.databinding.FragmentEditWhiskyBinding
+import com.whiskywise.app.api.WhiskyWiseRepository
+import com.whiskywise.app.model.BarcodeProduct
 import com.whiskywise.app.model.WhiskyRequest
 import com.whiskywise.app.util.LOCALE_DOT
 import com.whiskywise.app.util.LOCALE_COMMA
@@ -27,6 +30,7 @@ import com.whiskywise.app.util.TokenStore
 import com.whiskywise.app.util.loadWhiskyPhoto
 import java.io.File
 import java.io.FileOutputStream
+import kotlinx.coroutines.launch
 
 class EditWhiskyFragment : Fragment() {
 
@@ -85,6 +89,7 @@ class EditWhiskyFragment : Fragment() {
                     ?.getStringExtra(BarcodeScanActivity.EXTRA_BARCODE)
                     ?: return@registerForActivityResult
                 binding.etBarcode.setText(value)
+                if (editingId < 0) lookupBarcode(value)
             }
         }
 
@@ -104,6 +109,13 @@ class EditWhiskyFragment : Fragment() {
 
         binding.btnScanBarcode.setOnClickListener {
             barcodeLauncher.launch(Intent(requireContext(), BarcodeScanActivity::class.java))
+        }
+        binding.btnFindBarcode.setOnClickListener {
+            if (editingId < 0) {
+                lookupBarcode(binding.etBarcode.text.toString().trim())
+            } else {
+                Snackbar.make(binding.root, "Product lookup is for new bottles only", Snackbar.LENGTH_SHORT).show()
+            }
         }
 
         if (editingId > 0) {
@@ -197,6 +209,19 @@ class EditWhiskyFragment : Fragment() {
         // Pre-fill barcode if we arrived from a "not found" scan prompt
         if (!prefillBarcode.isNullOrBlank() && editingId < 0) {
             binding.etBarcode.setText(prefillBarcode)
+            val suggestedName = arguments?.getString("prefillName")
+            if (!suggestedName.isNullOrBlank()) {
+                applyProduct(
+                    BarcodeProduct(
+                        name = suggestedName,
+                        distillery = arguments?.getString("prefillDistillery"),
+                        abv = arguments?.getDouble("prefillAbv")?.takeIf { it > 0 },
+                    )
+                )
+            } else {
+                // Deep links from older clients only pass the barcode.
+                lookupBarcode(prefillBarcode)
+            }
         }
 
         // Last Tasted — open a DatePickerDialog on tap
@@ -216,6 +241,56 @@ class EditWhiskyFragment : Fragment() {
                 cal.get(java.util.Calendar.MONTH),
                 cal.get(java.util.Calendar.DAY_OF_MONTH),
             ).show()
+        }
+    }
+
+    // ── Barcode product suggestions ───────────────────────────────────────────
+
+    private var latestLookupCode: String? = null
+    private val lookupRepository = WhiskyWiseRepository()
+
+    private fun applyProduct(product: BarcodeProduct) {
+        // Catalog entries are suggestions: never overwrite fields the user has typed.
+        if (binding.etName.text.isNullOrBlank() && !product.name.isNullOrBlank()) {
+            binding.etName.setText(product.name)
+        }
+        if (binding.etDistillery.text.isNullOrBlank() && !product.distillery.isNullOrBlank()) {
+            binding.etDistillery.setText(product.distillery)
+        }
+        if (binding.etAbv.text.isNullOrBlank() && product.abv != null) {
+            binding.etAbv.setText(product.abv.toString())
+        }
+    }
+
+    private fun lookupBarcode(code: String) {
+        if (!code.matches(Regex("[0-9]{8,14}"))) {
+            Snackbar.make(binding.root, "Enter an 8–14 digit barcode", Snackbar.LENGTH_SHORT).show()
+            return
+        }
+        latestLookupCode = code
+        binding.btnFindBarcode.isEnabled = false
+        viewLifecycleOwner.lifecycleScope.launch {
+            lookupRepository.barcodeLookup(code).fold(
+                onSuccess = { result ->
+                    if (_binding == null || latestLookupCode != code ||
+                        binding.etBarcode.text.toString().trim() != code) return@fold
+                    when {
+                        result.found && result.id != null ->
+                            Snackbar.make(binding.root, "Already in collection: ${result.name ?: "this bottle"}", Snackbar.LENGTH_LONG).show()
+                        result.externalFound && result.product != null -> {
+                            applyProduct(result.product)
+                            Snackbar.make(binding.root, "Bottle information found — review before saving", Snackbar.LENGTH_LONG).show()
+                        }
+                        else -> Snackbar.make(binding.root, "No product match — enter details manually", Snackbar.LENGTH_LONG).show()
+                    }
+                },
+                onFailure = {
+                    if (_binding != null && latestLookupCode == code) {
+                        Snackbar.make(binding.root, "Lookup unavailable — enter details manually", Snackbar.LENGTH_LONG).show()
+                    }
+                },
+            )
+            if (_binding != null && latestLookupCode == code) binding.btnFindBarcode.isEnabled = true
         }
     }
 

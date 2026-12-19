@@ -71,7 +71,24 @@ data class TokenListResponse(val data: List<TokenListItem>)
 data class StatsResponse(val data: Stats)
 data class DeleteResponse(val data: Map<String, Int>)
 data class PhotoResponse(val data: Map<String, String?>)
-data class BarcodeLookupResponse(val found: Boolean, val id: Int? = null, val name: String? = null)
+/** The lookup API distinguishes an existing collection item from a catalog suggestion. */
+data class BarcodeProduct(
+    val name: String? = null,
+    val distillery: String? = null,
+    val abv: Double? = null,
+    val barcode: String? = null,
+    val quantity: String? = null,
+    val source: String? = null,
+)
+
+data class BarcodeLookupResponse(
+    val found: Boolean,
+    val id: Int? = null,
+    val name: String? = null,
+    @SerializedName("external_found") val externalFound: Boolean = false,
+    val source: String? = null,
+    val product: BarcodeProduct? = null,
+)
 
 data class CollectionResponse(
     val data: List<Whisky>,
