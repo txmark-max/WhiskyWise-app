@@ -101,6 +101,7 @@ class CollectionFragment : Fragment() {
 
         vm.whiskies.observe(viewLifecycleOwner) { list ->
             adapter.submitList(list)
+            binding.emptyState.text = if (vm.colorFilter == 0) "No whiskies match." else "No whiskies match this bottle-level filter."
             binding.emptyState.visibility = if (list.isEmpty()) View.VISIBLE else View.GONE
         }
 
@@ -119,6 +120,21 @@ class CollectionFragment : Fragment() {
             if (err != null) binding.errorBanner.apply {
                 text = err; visibility = View.VISIBLE
             } else binding.errorBanner.visibility = View.GONE
+        }
+
+        val colorAdapter = ArrayAdapter(requireContext(), android.R.layout.simple_spinner_item,
+            listOf("All bottle levels", "Yellow only", "Red only", "Yellow + Red"))
+        colorAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
+        binding.spinnerInventoryColor.adapter = colorAdapter
+        binding.spinnerInventoryColor.setSelection(vm.colorFilter, false)
+        binding.spinnerInventoryColor.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
+            override fun onItemSelected(parent: AdapterView<*>, view: View?, pos: Int, id: Long) {
+                if (pos != vm.colorFilter) {
+                    vm.colorFilter = pos
+                    vm.load()
+                }
+            }
+            override fun onNothingSelected(parent: AdapterView<*>) {}
         }
 
         // ── Status spinner ────────────────────────────────────────────────────
