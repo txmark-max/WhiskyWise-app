@@ -162,14 +162,15 @@
 
     </LinearLayout>
 
-    <Spinner
-        android:id="@+id/spinnerInventoryColor"
-        android:layout_width="match_parent"
-        android:layout_height="40dp"
-        android:background="@color/surface"
-        android:paddingStart="12dp"
-        android:paddingEnd="12dp"
-        android:contentDescription="Bottle level color filter"/>
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:orientation="horizontal" android:gravity="center_vertical"
+        android:background="@color/surface" android:paddingHorizontal="8dp">
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:text="Bottle color:" android:textColor="@color/on_surface" android:textStyle="bold"/>
+        <Spinner android:id="@+id/spinnerInventoryColor"
+            android:layout_width="0dp" android:layout_weight="1" android:layout_height="48dp"
+            android:contentDescription="Bottle level color filter"/>
+    </LinearLayout>
     <TextView
         android:id="@+id/errorBanner"
         android:layout_width="match_parent"
