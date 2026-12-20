@@ -162,6 +162,14 @@
 
     </LinearLayout>
 
+    <Spinner
+        android:id="@+id/spinnerInventoryColor"
+        android:layout_width="match_parent"
+        android:layout_height="40dp"
+        android:background="@color/surface"
+        android:paddingStart="12dp"
+        android:paddingEnd="12dp"
+        android:contentDescription="Bottle level color filter"/>
     <TextView
         android:id="@+id/errorBanner"
         android:layout_width="match_parent"
