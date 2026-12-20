@@ -7,6 +7,7 @@ import androidx.lifecycle.viewModelScope
 import com.whiskywise.app.api.WhiskyWiseRepository
 import com.whiskywise.app.model.Whisky
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.Job
 
 class CollectionViewModel : ViewModel() {
 
@@ -40,46 +41,58 @@ class CollectionViewModel : ViewModel() {
     /** When true, retired bottles are included. Matches web default (show all). */
     var showRetired: Boolean = true
 
+    var colorFilter = 0
+    private var loadJob: Job? = null
+    private fun matches(w: Whisky): Boolean = when (colorFilter) {
+        1 -> w.inventoryColor() == InventoryColor.YELLOW
+        2 -> w.inventoryColor() == InventoryColor.RED
+        3 -> w.inventoryColor() in listOf(InventoryColor.YELLOW, InventoryColor.RED)
+        else -> true
+    }
+
     private val pageSize = 50
     private var currentOffset = 0
     private var allLoaded = false
 
     /** Full load — resets offset and replaces the list. Called on filter/sort changes. */
     fun load() {
+        loadJob?.cancel()
         currentOffset = 0
-        allLoaded     = false
+        allLoaded = false
+        _isLoadingMore.value = false
         _isLoading.value = true
-        viewModelScope.launch {
-            repo.getCollection(
-                query    = currentQuery,
-                flavor   = currentFlavor,
-                minScore = currentMinScore,
-                maxPrice = currentMaxPrice,
-                status   = currentStatus,
-                sort     = currentSort,
-                order    = currentOrder,
-                retired  = if (showRetired) null else "no",
-                limit    = pageSize,
-                offset   = 0,
-            ).fold(
-                onSuccess = { resp ->
-                    _whiskies.value = resp.data
-                    _total.value    = resp.total
-                    _error.value    = null
-                    currentOffset   = resp.data.size
-                    allLoaded       = currentOffset >= resp.total
-                },
-                onFailure = { _error.value = it.message },
-            )
+        loadJob = viewModelScope.launch {
+            val filter = colorFilter
+            val results = mutableListOf<Whisky>()
+            do {
+                val response = repo.getCollection(
+                    query = currentQuery, flavor = currentFlavor,
+                    minScore = currentMinScore, maxPrice = currentMaxPrice,
+                    status = currentStatus, sort = currentSort, order = currentOrder,
+                    retired = if (showRetired) null else "no",
+                    limit = pageSize, offset = currentOffset,
+                )
+                val resp = response.getOrElse {
+                    _error.value = it.message
+                    _isLoading.value = false
+                    return@launch
+                }
+                results.addAll(resp.data.filter { matches(it) })
+                currentOffset += resp.data.size
+                allLoaded = resp.data.isEmpty() || currentOffset >= resp.total
+                _total.value = if (filter == 0) resp.total else results.size
+            } while (filter != 0 && !allLoaded)
+            _whiskies.value = results
+            _error.value = null
             _isLoading.value = false
         }
     }
 
     /** Append the next page. No-op if already loading or everything is fetched. */
     fun loadMore() {
-        if (_isLoading.value == true || _isLoadingMore.value == true || allLoaded) return
+        if (colorFilter != 0 || _isLoading.value == true || _isLoadingMore.value == true || allLoaded) return
         _isLoadingMore.value = true
-        viewModelScope.launch {
+        loadJob = viewModelScope.launch {
             repo.getCollection(
                 query    = currentQuery,
                 flavor   = currentFlavor,
